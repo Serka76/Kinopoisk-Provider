@@ -20,6 +20,7 @@ v0.17.0: добавлено вместе с фолбэком на исчерпа
 (см. CHANGELOG.md).
 """
 from app.poiskkino_mapper import PROVIDER_ID
+from app.tmdb_client import tmdb_image_url
 
 TMDB_PREFIX = "tmdb-"
 TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/w500"
@@ -76,7 +77,7 @@ def map_tmdb_search_result(item: dict) -> dict:
         "year": _extract_year(item.get("release_date")),
     }
     if poster_path:
-        poster_url = TMDB_IMAGE_BASE + poster_path
+        poster_url = tmdb_image_url(poster_path)
         result["thumb"] = poster_url
         result["Image"] = [{"type": "coverPoster", "url": poster_url}]
     return result
@@ -99,7 +100,7 @@ def _split_tmdb_credits(credits: dict) -> dict:
         if p.get("character"):
             entry["role"] = p["character"]
         if p.get("profile_path"):
-            entry["thumb"] = TMDB_IMAGE_BASE + p["profile_path"]
+            entry["thumb"] = tmdb_image_url(p["profile_path"])
         people["Role"].append(entry)
 
     for p in crew:
@@ -110,7 +111,7 @@ def _split_tmdb_credits(credits: dict) -> dict:
             continue
         entry = {"tag": name}
         if p.get("profile_path"):
-            entry["thumb"] = TMDB_IMAGE_BASE + p["profile_path"]
+            entry["thumb"] = tmdb_image_url(p["profile_path"])
         people[key].append(entry)
 
     return people
@@ -134,9 +135,9 @@ def build_tmdb_fallback_metadata(tmdb_id: int, details: dict) -> dict:
 
     images = []
     if details.get("poster_path"):
-        images.append({"type": "coverPoster", "url": TMDB_IMAGE_BASE + details["poster_path"]})
+        images.append({"type": "coverPoster", "url": tmdb_image_url(details["poster_path"])})
     if details.get("backdrop_path"):
-        images.append({"type": "background", "url": TMDB_IMAGE_BASE + details["backdrop_path"]})
+        images.append({"type": "background", "url": tmdb_image_url(details["backdrop_path"])})
 
     release_date = details.get("release_date") or ""
     title = details.get("title") or details.get("original_title")

@@ -77,18 +77,25 @@ def _base_url_is_private() -> bool:
     return addr.is_private or addr.is_loopback or addr.is_link_local
 
 
-def person_photo_url(profile_path: str) -> str:
-    """Ссылка на фото персоны, которую Plex сможет скачать.
+def tmdb_image_url(image_path: str) -> str:
+    """Ссылка на любую картинку TMDB (постер, фон, фото персоны), которую
+    Plex сможет скачать.
 
     Порядок: публичный пересыльщик (по умолчанию) -> наш /image-proxy, если
     провайдер доступен по публичному адресу -> прямая ссылка на TMDB.
     """
-    direct = IMAGE_BASE + profile_path
+    direct = IMAGE_BASE + image_path
     if TMDB_IMAGE_MIRROR:
         return TMDB_IMAGE_MIRROR + quote(direct.split("://", 1)[-1], safe="/")
     if PUBLIC_BASE_URL and not _base_url_is_private():
         return f"{PUBLIC_BASE_URL}/image-proxy?url={quote(direct, safe='')}"
     return direct
+
+
+def person_photo_url(profile_path: str) -> str:
+    """Фото персоны — та же логика, что tmdb_image_url (оставлено для
+    обратной совместимости с вызовами в этом модуле)."""
+    return tmdb_image_url(profile_path)
 
 
 def person_photos_enabled() -> bool:
