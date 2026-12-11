@@ -138,7 +138,7 @@ async def match(req: MatchRequest):
     if not req.title:
         raise HTTPException(status_code=400, detail="title или guid обязательны")
 
-    cache_key = f"search:{req.title}:{req.year}"
+    cache_key = f"search:{req.title}:{req.year}:{1 if req.manual else 0}"
     cached = cache_get(cache_key)
     if cached:
         return cached
@@ -162,6 +162,23 @@ async def match(req: MatchRequest):
 
     if req.year:
         docs = sorted(docs, key=lambda d: 0 if d.get("year") == req.year else 1)
+        if not req.manual:
+            # Автосопоставление (Plex сам берёт первый результат): фильм с
+            # годом дальше ±YEAR_TOLERANCE не предлагаем вообще. Иначе свежий
+            # фильм, которого нет в первых результатах Кинопоиска, получал
+            # карточку старого тёзки (2026 -> 1983, 1968, 1934...).
+            close = [d for d in docs if _year_ok(d.get("year"), req.year)]
+            if not close:
+                print(f"[main] search title={req.title!r} year={req.year}: на Кинопоиске нет "
+                      f"кандидата с годом ±{YEAR_TOLERANCE} (годы: {[d.get('year') for d in docs]}) — ищу через TMDB")
+                results = await _resolve_by_tmdb(req.title, req.year)
+                print(f"[main] search title={req.title!r} year={req.year}: итог через TMDB: "
+                      f"{[(r.get('guid'), r.get('title'), r.get('year')) for r in results]}")
+                container = _match_container(results)
+                if results:
+                    cache_set(cache_key, container)
+                return container
+            docs = close
 
     results = [map_search_result(d) for d in docs if d.get("id")]
     print(f"[main] mapped {len(results)} results. Has 'Image' field: {[('Image' in r) for r in results]}")
@@ -169,6 +186,46 @@ async def match(req: MatchRequest):
     container = _match_container(results)
     cache_set(cache_key, container)
     return container
+
+
+YEAR_TOLERANCE = 1
+
+
+def _year_ok(doc_year, want_year) -> bool:
+    """Год кандидата отличается от нужного не больше чем на YEAR_TOLERANCE.
+    Неизвестный год считаем несовпадением."""
+    try:
+        return abs(int(doc_year) - int(want_year)) <= YEAR_TOLERANCE
+    except (TypeError, ValueError):
+        return False
+
+
+async def _resolve_by_tmdb(title: str, year: int) -> list[dict]:
+    """Автопоиск на Кинопоиске не дал фильма с нужным годом. Ищем на TMDB
+    по названию и году, потом возвращаемся на Кинопоиск: сначала по tmdb id,
+    затем по оригинальному/русскому названию с TMDB (с проверкой года).
+    Если на Кинопоиске так и не нашли — отдаём TMDB-фолбэк карточку
+    (она сама «повысится» до Кинопоиска при обновлении метаданных).
+    Пустой список = Plex оставит фильм без сопоставления, это лучше, чем
+    чужой фильм."""
+    tmdb_docs = await tmdb_client.search_movie(title, year)
+    tmdb_docs = [d for d in tmdb_docs
+                 if d.get("id") and _year_ok((d.get("release_date") or "")[:4], year)]
+    if not tmdb_docs:
+        return []
+    t = tmdb_docs[0]
+    try:
+        kp = await client.movie_by_tmdb(t["id"])
+        if kp and kp.get("id"):
+            return [map_search_result(kp)]
+        for q in dict.fromkeys(x for x in (t.get("original_title"), t.get("title")) if x and x != title):
+            data = await client.movie_search(q, page=1, limit=10)
+            for d in (data or {}).get("docs", []):
+                if d.get("id") and _year_ok(d.get("year"), year):
+                    return [map_search_result(d)]
+    except RuntimeError as e:
+        print(f"[main] _resolve_by_tmdb({title!r}, {year}): Кинопоиск недоступен ({e}) — отдаю TMDB-фолбэк")
+    return [map_tmdb_search_result(t)]
 
 
 def _match_container(results: list[dict]) -> dict:
@@ -254,10 +311,16 @@ async def _metadata_tmdb_fallback(rating_key: str) -> dict:
 
     if title:
         try:
-            search_data = await client.movie_search(title, page=1, limit=5)
-            docs = (search_data or {}).get("docs", [])
-            if year:
-                docs = sorted(docs, key=lambda d: 0 if d.get("year") == year else 1)
+            kp = await client.movie_by_tmdb(tmdb_id)
+            if kp and kp.get("id"):
+                docs = [kp]
+            else:
+                search_data = await client.movie_search(title, page=1, limit=5)
+                docs = (search_data or {}).get("docs", [])
+                if year:
+                    # раньше брали первый результат любого года — можно было
+                    # «повысить» карточку до чужого фильма-тёзки
+                    docs = [d for d in docs if _year_ok(d.get("year"), year)]
             if docs and docs[0].get("id"):
                 poiskkino_id = docs[0]["id"]
                 full = await build_full_metadata(poiskkino_id, client, tmdb_client)

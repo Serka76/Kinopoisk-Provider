@@ -67,6 +67,16 @@ class PoiskKinoClient:
             params={"query": query, "page": page, "limit": limit},
         )
 
+    async def movie_by_tmdb(self, tmdb_id: int) -> dict | None:
+        """GET /v1.4/movie?externalId.tmdb=<id> -> первая карточка Кинопоиска
+        с этим TMDB id или None (у части свежих фильмов связки с TMDB нет)."""
+        data = await self._get(
+            "/v1.4/movie",
+            params={"externalId.tmdb": str(tmdb_id), "page": 1, "limit": 1},
+        )
+        docs = (data or {}).get("docs") or []
+        return docs[0] if docs else None
+
     async def reviews(self, movie_id: int, page: int = 1, limit: int = 10) -> dict | None:
         """GET /v1.4/review?movieId=... -> {docs: Review[], ...}."""
         return await self._get(
