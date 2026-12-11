@@ -1,5 +1,10 @@
 # 🎬 Kinopoisk Custom Metadata Provider for Plex
 
+[![Release](https://img.shields.io/github/v/release/Serka76/Kinopoisk-Provider)](https://github.com/Serka76/Kinopoisk-Provider/releases/latest)
+[![Plex](https://img.shields.io/badge/Plex%20Media%20Server-1.43%2B-e5a00d)](https://forums.plex.tv/t/announcement-custom-metadata-providers/934384)
+[![Docker](https://img.shields.io/badge/Docker-compose-2496ed)](docker-compose.yml.example)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 **Russian-language movie metadata for Plex Media Server, sourced from Kinopoisk** — synopses, ratings, cast, reviews in Russian, trivia and franchise collections. A replacement for `Kinopoisk.bundle`, which Plex stopped loading in 1.43.0.
 
 By **Sergey Sychev** · [Русская версия](README.md) · MIT licensed
@@ -28,6 +33,7 @@ This project is that service for Kinopoisk, packaged as a Docker container.
 - **Trivia and goofs** from Kinopoisk, plus budget and box office
 - **Franchise collections** — all parts of a series grouped automatically
 - Similar movies
+- Automatic matching checks the year: a 2026 film won't be matched to a 1983 namesake (since v0.18.6)
 - Release date taken from the **worldwide** premiere, not the Russian re-release
 - IMDb and TMDb ids on the item, so tools like Kometa can sort your library correctly
 
@@ -77,7 +83,7 @@ The [TMDB key](https://www.themoviedb.org/settings/api) is free and optional, bu
 ```bash
 docker compose up -d --build
 curl http://localhost:8384/healthz
-# {"status":"ok","version":"0.18.3","build":"2026-11-05","author":"Sergey Sychev"}
+# {"status":"ok","version":"0.18.6","build":"2026-12-11","author":"Sergey Sychev"}
 ```
 
 ### 5. Add the provider to Plex
@@ -90,7 +96,51 @@ curl http://localhost:8384/healthz
 5. Library → **Edit → Advanced → Agent** → pick your agent → Save
 6. Run **Refresh All Metadata** on the library
 
-Platform-specific notes (Synology Container Manager, Unraid, QNAP) are in the [Russian README](README.md#установка-на-конкретных-платформах) — the steps are the same everywhere, only the GUI differs.
+---
+
+## Platform notes
+
+<details>
+<summary><b>Synology (Container Manager)</b></summary>
+
+1. Upload the project folder to the NAS with **File Station**, e.g. to `/docker/kinopoisk-provider`
+2. **Container Manager → Project → Create**
+3. Project name `kinopoisk-provider`, path: the folder you uploaded
+4. Source: use the existing `docker-compose.yml` — Container Manager finds it in the folder
+5. Leave the web portal step off
+6. **Build** → **Start**
+7. Open `http://<synology-ip>:8384/healthz` in a browser to check
+
+When updating: **Stop → delete the old image under "Image" → Build → Start**. Synology caches builds aggressively, and without deleting the image your changes may not be picked up.
+
+</details>
+
+<details>
+<summary><b>Unraid</b></summary>
+
+1. Install the **Compose Manager** plugin from Community Applications
+2. Copy the project folder to `/mnt/user/appdata/kinopoisk-provider`
+3. Add a new stack in Compose Manager pointing at that folder
+4. Put your keys in `.env` as in the quick start
+5. Start the stack
+
+</details>
+
+<details>
+<summary><b>QNAP (Container Station)</b></summary>
+
+1. Upload the project folder with File Station
+2. **Container Station → Applications → Create** → "Create application from docker-compose.yml", point it at the file
+3. Start the application
+
+</details>
+
+<details>
+<summary><b>Plain Linux / Docker Desktop (Windows, Mac)</b></summary>
+
+Follow the quick start in a terminal: `git clone` → `docker compose up -d --build`. Nothing platform-specific.
+
+</details>
 
 ---
 
@@ -163,3 +213,5 @@ A leftover from versions before 0.16.0, which built collections from Kinopoisk's
 ## License and contributing
 
 **MIT** — see [LICENSE](LICENSE). Use it, fork it, change it. Bug reports and pull requests are welcome.
+
+If the provider is useful to you, a ⭐ on GitHub helps other Plex users find it.

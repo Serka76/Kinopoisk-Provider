@@ -1,5 +1,10 @@
 # 🎬 Kinopoisk Custom Metadata Provider для Plex
 
+[![Release](https://img.shields.io/github/v/release/Serka76/Kinopoisk-Provider)](https://github.com/Serka76/Kinopoisk-Provider/releases/latest)
+[![Plex](https://img.shields.io/badge/Plex%20Media%20Server-1.43%2B-e5a00d)](https://forums.plex.tv/t/announcement-custom-metadata-providers/934384)
+[![Docker](https://img.shields.io/badge/Docker-compose-2496ed)](docker-compose.yml.example)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 **Метаданные с Кинопоиска для Plex Media Server** — описание, рейтинги, актёрский состав, рецензии на русском, интересные факты, коллекции по франшизам и фото актёров. Замена `Kinopoisk.bundle`, который Plex не запускает с версии 1.43.0.
 
 Автор: **Sergey Sychev** · [English](README.en.md) · Лицензия MIT
@@ -27,6 +32,7 @@ Plex когда-то поддерживал сторонние агенты ме
 - **Коллекции по киносериям** — «Мстители», «Гарри Поттер», «Хоббит»
   собираются автоматически, все части в одной коллекции
 - Похожие фильмы
+- Автосопоставление сверяет год: фильм 2026 года не превратится в тёзку 1983-го (с v0.18.6)
 - Год выхода по **мировой** премьере, а не по дате российского проката
 - Номера фильма на IMDb и TMDb в карточке — по ним внешние инструменты
   (например, Kometa) раскладывают фильмы по коллекциям
@@ -86,7 +92,7 @@ docker compose up -d --build
 
 ```bash
 curl http://localhost:8384/healthz
-# {"status":"ok","version":"0.18.3","build":"2026-11-05","author":"Sergey Sychev"}
+# {"status":"ok","version":"0.18.6","build":"2026-12-11","author":"Sergey Sychev"}
 ```
 
 ### 5. Подключите провайдер в Plex
@@ -126,7 +132,7 @@ curl http://localhost:8384/healthz
 1. Установите плагин **Compose Manager** из Community Applications (если ещё не установлен)
 2. Скопируйте папку проекта в `/mnt/user/appdata/kinopoisk-provider`
 3. В Compose Manager добавьте новый стек, указав путь к папке
-4. Впишите ключи в `docker-compose.yml` так же, как описано в Быстром старте
+4. Впишите ключи в `.env` так же, как описано в Быстром старте
 5. Запустите стек
 
 </details>
@@ -278,5 +284,7 @@ kinopoisk-provider` — если видите `провайдер недосту
 Лицензия **MIT** — см. [LICENSE](LICENSE). Свободно используйте, форкайте и дорабатывайте. Если найдёте баг или улучшение — присылайте issue/pull request.
 
 ---
+
+Если провайдер вам пригодился, поставьте ему ⭐ на GitHub: так его проще найти другим пользователям Plex.
 
 *Полная история изменений — [CHANGELOG.md](CHANGELOG.md)*
